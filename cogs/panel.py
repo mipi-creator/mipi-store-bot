@@ -145,13 +145,13 @@ class TicketView(discord.ui.View):
         if cfg.get("shop_status") == "close":
             return await i.response.send_message(f"{E('close')} Toko lagi tutup. Buka {cfg.get('open_time')} - {cfg.get('close_time')} WITA", ephemeral=True)
         for ch in i.guild.text_channels:
-            if ch.topic == f"ticket-{i.user.id}":
+            if (ch.topic or "").startswith(f"ticket-{i.user.id}"):
                 return await i.response.send_message(f"Kamu sudah punya tiket: {ch.mention}", ephemeral=True)
         cat = i.guild.get_channel(TICKET_CATEGORY_ID)
         overwrites = {i.guild.default_role: discord.PermissionOverwrite(view_channel=False), i.user: discord.PermissionOverwrite(view_channel=True, send_messages=True), i.guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)}
         num = next_counter(TICKET_FILE)
-        ch = await i.guild.create_text_channel(f"ticket-{num:04d}-{i.user.name}"[:90], category=cat, overwrites=overwrites, topic=f"ticket-{i.user.id}")
-        e = embed(f"{E('ticket')} Tiket #{num:04d}", f"Halo {i.user.mention}!\nTulis produk yang mau dibeli + username Roblox kamu.\nAdmin bakal bales secepatnya, jangan spam ya {E('toko')}")
+        ch = await i.guild.create_text_channel(f"ticket-{num:06d}", category=cat, overwrites=overwrites, topic=f"ticket-{i.user.id}")
+        e = embed(f"{E('ticket')} Tiket #{num:06d}", f"Halo {i.user.mention}!\nTulis produk yang mau dibeli + username Roblox kamu.\nAdmin bakal bales secepatnya, jangan spam ya {E('toko')}")
         await ch.send(embed=e, view=CloseTicketView(i.client))
         await i.response.send_message(f"Tiket dibuat: {ch.mention}", ephemeral=True)
 
@@ -166,10 +166,22 @@ class CloseTicketView(discord.ui.View):
         topic = i.channel.topic or ""
         if not topic.startswith("ticket-"):
             return await i.response.send_message(f"{E('error')} Ini bukan channel tiket", ephemeral=True)
-        buyer = i.guild.get_member(int(topic.replace("ticket-", "")))
+        buyer = i.guild.get_member(int(topic.split("-")[1]))
         if not buyer:
             return await i.response.send_message(f"{E('error')} Buyer-nya gak ketemu, mungkin udah keluar server", ephemeral=True)
         await i.response.send_modal(FormDone(i.client, buyer))
+    @discord.ui.button(label="Claim Ticket", emoji=PE('admin'), style=discord.ButtonStyle.primary, custom_id="mipi_claim_btn")
+    async def claim(self, i: discord.Interaction, b: discord.ui.Button):
+        if not is_admin(i.user):
+            return await i.response.send_message(f"{E('error')} Tombol Claim cuma buat admin yaa {E('toko')}", ephemeral=True)
+        topic = i.channel.topic or ""
+        if "-claim-" in topic:
+            admin_id = int(topic.split("-claim-")[1])
+            return await i.response.send_message(f"{E('error')} Tiket ini udah di-claim <@{admin_id}>", ephemeral=True)
+        await i.channel.edit(topic=f"{topic}-claim-{i.user.id}")
+        await i.response.send_message(embed=embed(
+            f"{E('admin')} Tiket Di-claim",
+            f"Tiket ini sekarang ditangani oleh {i.user.mention} {E('toko')}\nAdmin lain jangan ambil alih yaa.", BLUE))
     @discord.ui.button(label="Tutup Tiket", emoji=PE('close'), style=discord.ButtonStyle.danger, custom_id="mipi_close_btn")
     async def tutup(self, i: discord.Interaction, b: discord.ui.Button):
         await i.response.send_message("Tiket ditutup dalam 5 detik...")
