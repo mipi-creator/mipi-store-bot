@@ -8,7 +8,6 @@ from cogs.panel import embed, PricelistView, TicketView
 async def tolak(i: discord.Interaction):
     await i.response.send_message(f"{E('error')} Panel ini cuma buat admin yaa {E('toko')}", ephemeral=True)
 
-# ===== FORM-FORM =====
 class FormTutup(discord.ui.Modal, title="Tutup Toko"):
     alasan = discord.ui.TextInput(label="Alasan (Opsional)", placeholder="Contoh: Lagi istirahat, buka besok jam 9", required=False)
     async def on_submit(self, i: discord.Interaction):
@@ -62,18 +61,14 @@ class FormNomorTicket(discord.ui.Modal, title="Atur Nomor Ticket"):
     async def on_submit(self, i: discord.Interaction):
         angka = int("".join(c for c in self.angka.value if c.isdigit()) or 0)
         set_counter(TICKET_FILE, angka)
-        await i.response.send_message(
-            f"{E('ticket')} Nomor ticket diatur ke **{angka:05d}**\n"
-            f"Tiket berikutnya bakal jadi **ticket-{angka+1:05d}**", ephemeral=True)
+        await i.response.send_message(f"{E('ticket')} Nomor ticket diatur ke **{angka:05d}**\nTiket berikutnya bakal jadi **ticket-{angka+1:05d}**", ephemeral=True)
 
-# ===== TAMBAH / HAPUS ITEM PRICELIST =====
 class FormTambahItem(discord.ui.Modal, title="Tambah Item Pricelist"):
     kategori = discord.ui.TextInput(label="Kategori", placeholder="Contoh: robux", required=True)
     nama = discord.ui.TextInput(label="Nama Item", placeholder="Contoh: 100 Robux", required=True)
     harga = discord.ui.TextInput(label="Harga", placeholder="Contoh: Rp15.000", required=True)
     async def on_submit(self, i: discord.Interaction):
-        pl = get_pl()
-        k = self.kategori.value.lower().strip()
+        pl = get_pl(); k = self.kategori.value.lower().strip()
         if k not in pl:
             return await i.response.send_message(f"{E('error')} Kategori `{k}` gak ada. Kategori yang ada: {', '.join(pl.keys())}", ephemeral=True)
         baris = f"• {self.nama.value.strip()} - {self.harga.value.strip()}"
@@ -84,8 +79,7 @@ class FormTambahItem(discord.ui.Modal, title="Tambah Item Pricelist"):
 
 class HapusItemSelect(discord.ui.Select):
     def __init__(self, kategori):
-        self.kategori = kategori
-        pl = get_pl()
+        self.kategori = kategori; pl = get_pl()
         lines = [l.strip() for l in pl[kategori].get("items", "").split("\n") if l.strip() and l.strip() != "-"]
         options = [discord.SelectOption(label=l[:100], value=str(idx)) for idx, l in enumerate(lines[:25])]
         super().__init__(placeholder="Pilih item yang mau dihapus...", options=options)
@@ -103,11 +97,9 @@ class HapusKategoriSelect(discord.ui.Select):
         options = [discord.SelectOption(label=v.get("title", k)[:100], value=k, emoji=PE(k)) for k, v in list(pl.items())[:25]]
         super().__init__(placeholder="Pilih kategori dulu...", options=options)
     async def callback(self, i: discord.Interaction):
-        view = discord.ui.View(timeout=120)
-        view.add_item(HapusItemSelect(self.values[0]))
+        view = discord.ui.View(timeout=120); view.add_item(HapusItemSelect(self.values[0]))
         await i.response.send_message(f"Sekarang pilih item di **{self.values[0]}** yang mau dihapus:", view=view, ephemeral=True)
 
-# ===== DROPDOWN MEGA PANEL =====
 class AdminSelect(discord.ui.Select):
     def __init__(self):
         options = [
@@ -125,59 +117,43 @@ class AdminSelect(discord.ui.Select):
             discord.SelectOption(label="Post Ticket", value="post_ticket", emoji=PE('ticket'), description="Posting panel tiket di channel ini"),
         ]
         super().__init__(placeholder="Pilih menu admin...", options=options, custom_id="mipi_admin_select")
-
     async def callback(self, i: discord.Interaction):
         if not is_admin(i.user): return await tolak(i)
         pilihan = self.values[0]
-
         if pilihan == "buka":
             cfg = get_cfg(); cfg["shop_status"] = "open"; save(CFG_FILE, cfg)
-            await i.response.send_message(embed=embed(f"{E('open')} TOKO BUKA", f"{SHOP_NAME} udah buka! Gas order 🎀", GREEN))
-        elif pilihan == "tutup":
-            await i.response.send_modal(FormTutup())
-        elif pilihan == "stock":
-            await i.response.send_modal(FormStock())
-        elif pilihan == "saldo":
-            await i.response.send_modal(FormSaldo())
-        elif pilihan == "tambah_item":
-            await i.response.send_modal(FormTambahItem())
+            await i.response.send_message(embed=embed(f"{E('open')} TOKO BUKA", f"{SHOP_NAME} udah buka! Gas order {E('toko')}", GREEN))
+        elif pilihan == "tutup": await i.response.send_modal(FormTutup())
+        elif pilihan == "stock": await i.response.send_modal(FormStock())
+        elif pilihan == "saldo": await i.response.send_modal(FormSaldo())
+        elif pilihan == "tambah_item": await i.response.send_modal(FormTambahItem())
         elif pilihan == "hapus_item":
-            view = discord.ui.View(timeout=120)
-            view.add_item(HapusKategoriSelect())
+            view = discord.ui.View(timeout=120); view.add_item(HapusKategoriSelect())
             await i.response.send_message("Pilih kategori item yang mau dihapus:", view=view, ephemeral=True)
-        elif pilihan == "nomor_ticket":
-            await i.response.send_modal(FormNomorTicket())
-        elif pilihan == "announce":
-            await i.response.send_modal(FormAnnounce())
-        elif pilihan == "banner":
-            await i.response.send_modal(FormBanner())
-        elif pilihan == "qris":
-            await i.response.send_modal(FormQris())
+        elif pilihan == "nomor_ticket": await i.response.send_modal(FormNomorTicket())
+        elif pilihan == "announce": await i.response.send_modal(FormAnnounce())
+        elif pilihan == "banner": await i.response.send_modal(FormBanner())
+        elif pilihan == "qris": await i.response.send_modal(FormQris())
         elif pilihan == "post_pl":
             await i.channel.send(embed=embed(f"{E('pricelist')} PRICELIST {SHOP_NAME}", "Pilih kategori di dropdown bawah buat liat harga"), view=PricelistView())
             await i.response.send_message(f"{E('done')} Pricelist diposting di channel ini", ephemeral=True)
         elif pilihan == "post_ticket":
-            await i.channel.send(embed=embed(f"{E('ticket')} PUSAT TIKET", "Mau order? Klik tombol di bawah buat bikin tiket.\n**Jangan DM admin**, semua transaksi lewat tiket biar aman."), view=TicketView(i.client))
+            await i.channel.send(view=TicketView(i.client))
             await i.response.send_message(f"{E('done')} Panel tiket diposting di channel ini", ephemeral=True)
 
 class AdminPanel(discord.ui.View):
     def __init__(self):
-        super().__init__(timeout=None)
-        self.add_item(AdminSelect())
+        super().__init__(timeout=None); self.add_item(AdminSelect())
 
 class Admin(commands.Cog):
     def __init__(self, bot): self.bot = bot
-
     @commands.command()
     async def adminpanel(self, ctx):
         if not is_admin(ctx.author): return
         await ctx.message.delete()
         cfg = get_cfg()
         status = f"{E('open')} BUKA" if cfg.get("shop_status") == "open" else f"{E('close')} TUTUP"
-        e = embed(f"{E('admin')} MEGA PANEL ADMIN",
-            f"Status toko sekarang: **{status}**\n\n"
-            f"Pilih menu di dropdown bawah, gak usah ketik command lagi {E('toko')}", BLUE)
-        await ctx.send(embed=e, view=AdminPanel())
+        await ctx.send(embed=embed(f"{E('admin')} MEGA PANEL ADMIN", f"Status toko sekarang: **{status}**\n\nPilih menu di dropdown bawah, gak usah ketik command lagi {E('toko')}", BLUE), view=AdminPanel())
 
 async def setup(bot):
     bot.add_view(AdminPanel())
