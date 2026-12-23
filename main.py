@@ -12,7 +12,7 @@ COGS = ["cogs.panel", "cogs.admin", "cogs.economy", "cogs.order", "cogs.music"]
 
 @bot.event
 async def on_ready():
-    print(f"✅ {bot.user} online!")
+    print(f"{bot.user} online!")
     if not status_loop.is_running(): status_loop.start()
     # bot nongkrong di voice 24/7 kalau VOICE_CHANNEL_ID diisi
     if VOICE_CHANNEL_ID:
@@ -24,20 +24,19 @@ async def on_ready():
 @tasks.loop(minutes=5)
 async def status_loop():
     cfg = get_cfg()
-    teks = f"{SHOP_NAME} {'BUKA 🟢' if cfg.get('shop_status')=='open' else 'TUTUP 🔴'} | !help"
+    teks = f"{SHOP_NAME} {'BUKA' if cfg.get('shop_status')=='open' else 'TUTUP'} | !help"
     await bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name=teks))
 
 @bot.command()
 async def help(ctx):
     e = embed(f"{E('toko')} {SHOP_NAME}",
-        f"{E('pricelist')} `!pricelist` — liat harga\n"
-        f"{E('pay')} `!pay` — pembayaran QRIS\n"
-        f"{E('stock')} `!stock` — cek stock\n"
-        f"{E('promo')} `!promo` — promo aktif\n"
-        f"{E('saldo')} `!saldo` `!daily` — saldo & harian\n"
-        f"{E('sultan')} `!top` `!level` — top sultan & level\n"
-        f"{E('vouch')} `!rep @user alasan` — kasih reputasi\n"
-        f"{E('music')} `!play lagu` `!skip` `!stop` — musik")
+        f"{E('pricelist')} `!pricelist` - liat harga\n"
+        f"{E('pay')} `!pay` - pembayaran QRIS\n"
+        f"{E('stock')} `!stock` - cek stock\n"
+        f"{E('saldo')} `!saldo` `!daily` - saldo & harian\n"
+        f"{E('sultan')} `!top` `!level` - top sultan & level\n"
+        f"{E('vouch')} `!rep @user alasan` - kasih reputasi\n"
+        f"{E('music')} `!play lagu` `!skip` `!stop` - musik")
     await ctx.send(embed=e)
 
 @bot.event
@@ -49,7 +48,7 @@ async def on_command_error(ctx, error):
 async def main():
     for cog in COGS:
         await bot.load_extension(cog)
-        print(f"📦 {cog} loaded")
+        print(f"{cog} loaded")
     await bot.start(TOKEN)
 
 if __name__ == "__main__":
